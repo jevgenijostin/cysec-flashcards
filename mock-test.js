@@ -1,24 +1,25 @@
 'use strict';
 const app = document.querySelector('#app');
 
-// Official exam element breakdown (14 elements, 70 questions), mapped onto this
-// deck's topic groups. Multiple elements can point at the same topic - cards
-// are drawn without overlap across the whole test (see buildTest).
+// Official exam element breakdown (14 elements, 70 questions). Each element
+// maps 1:1 onto this deck's `chapter` field (the source material's own
+// official chapter numbering, 1-14) - this is an exact match, not a topic
+// guess: cards are drawn only from their matching chapter, no overlap.
 const BLUEPRINT = [
-  { name: 'Investment Services and Activities and Regulated Markets Laws (MiFID II) (2017) - Scope/Powers/Offences', topic: 'CySEC Supervision & CIF Operations', count: 4 },
-  { name: 'Cypriot Investment Firms (CIFs)', topic: 'CySEC Supervision & CIF Operations', count: 8 },
-  { name: 'Investment Services and Activities and Regulated Markets Laws - CIFs and Banks', topic: 'CySEC Supervision & CIF Operations', count: 8 },
-  { name: 'Open-ended Undertakings for Collective Investment (UCI) Laws (2012-2019)', topic: 'Investment Funds (UCITS/AIF)', count: 6 },
-  { name: 'Alternative Investments', topic: 'Investment Funds (UCITS/AIF)', count: 6 },
-  { name: 'The Business of Credit Institutions Laws of 1997-2016', topic: 'Banking Supervision & CBC', count: 2 },
-  { name: 'The Prevention and Suppression of Money Laundering and Terrorist Financing Laws', topic: 'AML/CFT & Customer Due Diligence', count: 5 },
-  { name: 'Markets in Financial Instruments Regulation (2014) (MiFIR)', topic: 'Clearing & Market Infrastructure', count: 4 },
-  { name: 'Capital Adequacy Requirements', topic: 'Capital & Risk (ICAAP/SREP)', count: 8 },
-  { name: 'European Market Infrastructure Regulation (EMIR)', topic: 'Clearing & Market Infrastructure', count: 4 },
-  { name: 'Recovery and Resolution Laws', topic: 'Recovery & Resolution', count: 5 },
-  { name: 'Prospectus Regulation', topic: 'Prospectus & Issuer Transparency', count: 2 },
-  { name: 'Transparency Law', topic: 'Prospectus & Issuer Transparency', count: 3 },
-  { name: 'Insider Dealing and Market Manipulation Regulation (2016)', topic: 'Market Abuse & Inside Information', count: 5 },
+  { name: 'Investment Services and Activities and Regulated Markets Laws (MiFID II) (2017) - Scope/Powers/Offences', chapter: 1, count: 4 },
+  { name: 'Cypriot Investment Firms (CIFs)', chapter: 2, count: 8 },
+  { name: 'Investment Services and Activities and Regulated Markets Laws - CIFs and Banks', chapter: 3, count: 8 },
+  { name: 'Open-ended Undertakings for Collective Investment (UCI) Laws (2012-2019)', chapter: 4, count: 6 },
+  { name: 'Alternative Investments', chapter: 5, count: 6 },
+  { name: 'The Business of Credit Institutions Laws of 1997-2016', chapter: 6, count: 2 },
+  { name: 'The Prevention and Suppression of Money Laundering and Terrorist Financing Laws', chapter: 7, count: 5 },
+  { name: 'Markets in Financial Instruments Regulation (2014) (MiFIR)', chapter: 8, count: 4 },
+  { name: 'Capital Adequacy Requirements', chapter: 9, count: 8 },
+  { name: 'European Market Infrastructure Regulation (EMIR)', chapter: 10, count: 4 },
+  { name: 'Recovery and Resolution Laws', chapter: 11, count: 5 },
+  { name: 'Prospectus Regulation', chapter: 12, count: 2 },
+  { name: 'Transparency Law', chapter: 13, count: 3 },
+  { name: 'Insider Dealing and Market Manipulation Regulation (2016)', chapter: 14, count: 5 },
 ];
 const TOTAL_QUESTIONS = BLUEPRINT.reduce((sum, b) => sum + b.count, 0);
 
@@ -52,23 +53,18 @@ function shuffle(arr) {
 }
 
 function buildTest() {
-  const byTopic = new Map();
+  const byChapter = new Map();
   cards.forEach(c => {
-    if (!byTopic.has(c.topic)) byTopic.set(c.topic, []);
-    byTopic.get(c.topic).push(c);
+    if (!byChapter.has(c.chapter)) byChapter.set(c.chapter, []);
+    byChapter.get(c.chapter).push(c);
   });
-  const shuffledPools = new Map();
-  byTopic.forEach((arr, topic) => shuffledPools.set(topic, shuffle(arr.slice())));
-  const cursors = new Map();
   const picked = [];
   const shortfalls = [];
   BLUEPRINT.forEach(item => {
-    const pool = shuffledPools.get(item.topic) || [];
-    const start = cursors.get(item.topic) || 0;
-    const slice = pool.slice(start, start + item.count);
-    cursors.set(item.topic, start + item.count);
+    const pool = shuffle((byChapter.get(item.chapter) || []).slice());
+    const slice = pool.slice(0, item.count);
     if (slice.length < item.count) shortfalls.push(`${item.name} (${slice.length}/${item.count})`);
-    slice.forEach(card => picked.push({ category: item.name, topic: item.topic, card, selected: null }));
+    slice.forEach(card => picked.push({ category: item.name, chapter: item.chapter, card, selected: null }));
   });
   if (shortfalls.length) console.warn('Not enough cards for: ' + shortfalls.join(', '));
   return shuffle(picked);
@@ -139,27 +135,23 @@ function results() {
     button('New mock exam (reset)', 'primary', () => { questions = buildTest(); current = 0; question(); }),
     button('Back to start', 'secondary', home)
   );
+  const wrongOnes = questions.map((q, i) => ({ q, i })).filter(({ q }) => q.selected !== q.card.correctIndex);
   const list = el('div', undefined, 'results-list');
-  questions.forEach((q, i) => {
-    const correct = q.selected === q.card.correctIndex;
-    const row = el('div', undefined, 'result-row ' + (correct ? 'correct' : 'wrong'));
-    row.append(
-      el('span', correct ? '✓' : '✗', 'result-icon'),
-      el('span', `Q${i + 1} · ${q.category}`, 'result-category')
-    );
+  wrongOnes.forEach(({ q, i }) => {
+    const row = el('div', undefined, 'result-row wrong');
+    row.append(el('span', '✗', 'result-icon'), el('span', `Q${i + 1} · ${q.category}`, 'result-category'));
     const body = el('div', undefined, 'result-body');
-    body.append(el('p', q.card.question, 'result-question'));
-    if (!correct) {
-      body.append(
-        el('p', `Your answer: ${q.selected === null ? '(skipped)' : 'ABCD'[q.selected] + ' - ' + q.card.options[q.selected]}`, 'result-your-answer'),
-        el('p', `Correct answer: ${'ABCD'[q.card.correctIndex]} - ${q.card.options[q.card.correctIndex]}`, 'result-correct-answer')
-      );
-    }
-    const wrap = el('div', undefined, 'result-item');
+    body.append(
+      el('p', q.card.question, 'result-question'),
+      el('p', `Your answer: ${q.selected === null ? '(skipped)' : 'ABCD'[q.selected] + ' - ' + q.card.options[q.selected]}`, 'result-your-answer'),
+      el('p', `Correct answer: ${'ABCD'[q.card.correctIndex]} - ${q.card.options[q.card.correctIndex]}`, 'result-correct-answer')
+    );
+    const wrap = el('div', undefined, 'result-item wrong');
     wrap.append(row, body);
     list.append(wrap);
   });
-  screen(summary, actions, el('h2', 'Question review'), list);
+  const reviewHeading = el('h2', wrongOnes.length ? 'Incorrect answers' : 'All correct - nothing to review');
+  screen(summary, actions, reviewHeading, list);
 }
 
 async function load() {
