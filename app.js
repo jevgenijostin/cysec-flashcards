@@ -45,9 +45,11 @@ function home() {
   }
   grid.append(topicButton(null, cards.length));
   topics.forEach((entry, topic) => grid.append(topicButton(topic, entry.count, entry.chapters)));
+  const mockLink = el('a', 'Practice a full mock exam (70 questions) →', 'secondary mock-link');
+  mockLink.href = 'mock-test.html';
   screen(el('h1', 'CySEC / CIF Flashcards'),
     el('p', 'Pick a topic and start practicing. Wrong answers go to the back of the queue, so every card gets another chance.', 'intro muted'),
-    summary, grid, el('p', 'Progress is kept only in this browser tab for the current session - it is not saved anywhere, and resets on refresh or when you close the tab.', 'note'));
+    summary, grid, mockLink, el('p', 'Progress is kept only in this browser tab for the current session - it is not saved anywhere, and resets on refresh or when you close the tab.', 'note'));
 }
 function start(topic) {
   selectedTopic = topic;
