@@ -2628,8 +2628,8 @@
       "in an ongoing negotiation",
       "derivatives"
     ],
-    "correctIndex": 0,
-    "explanation": "• Why A is correct: While MAR applies EU-wide, the specific obligation for an issuer to inform the public \"as soon as possible\" applies to issuers who have requested or approved admission of their financial instruments to trading on a regulated market in a Member State (i.e., listed within the Republic in the context of CySEC supervision)."
+    "correctIndex": 1,
+    "explanation": "• Why B is correct: MAR Article 17 ties the issuer's \"as soon as possible\" disclosure obligation to financial instruments admitted to trading on a regulated market (or for which admission has been requested/approved) - not to any national \"listing\" status as such."
   },
   {
     "id": 200,
